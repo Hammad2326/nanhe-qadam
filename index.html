@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nanhe Qadam</title>
 <meta name="claude:search" content="A working baby app for mothers in Roman Urdu and English. A mother makes a baby profile and gets activities for each month from newborn to 12, a timer, original lullabies and rhymes with sound, a question and story circle with replies, and a memory book with a picture card. Looks like a sunny storybook with a baby elephant. Also called a parenting app, baby tracker or milestone diary.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#BDE7F5">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Nanhe Qadam">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 :root{--ink:#3E2A4F;--cream:#FFF6DF;--red:#C7402D;--plum:#3A3472;--butter:#FFE08A;--mint:#CFEBD7;--soft:#6A4C86;--head:'Baloo Bhaijaan 2',Nunito,system-ui,sans-serif}
@@ -284,6 +289,7 @@ const KIND = {
       love: { word: 'Cuddle', bg: '#FFB9B0', icon: 'M20 41C7 32 2 26 2 18a9.500 9.500 0 0 1 18-4a9.500 9.500 0 0 1 18 4c0 8-5 14-18 23Z' }
     };
 const W = { // [English, Roman Urdu]
+  iT: ['Install the app on your phone', 'App phone mein install karein'], iP: ['It opens from its own icon, full screen, and most of it works without internet.', 'Apne icon se poori screen par khulegi, aur zyada tar cheezein internet ke baghair bhi chalengi.'], iB: ['Install', 'Install karein'], iNo: ['Later', 'Baad mein'], iAnd: ['In Chrome, tap the three dots at the top, then "Add to Home screen" and "Install".', 'Chrome mein upar teen dots dabayein, phir "Add to Home screen" aur "Install" chunein.'], iIos: ['In Safari, tap the Share button, then "Add to Home Screen". Do this before filling in your profile.', 'Safari mein Share ka button dabayein, phir "Add to Home Screen" chunein. Yeh profile bharne se pehle karein.'], iIn: ['Open this link in Chrome first: tap the three dots here and choose "Open in Chrome" or "Open in browser".', 'Pehle yeh link Chrome mein kholein: yahan teen dots dabayein aur "Open in Chrome" ya "Open in browser" chunein.'], iOk: ['Installed. Look for the Nanhe Qadam icon.', 'Install ho gayi. Nanhe Qadam ka icon dekhein.'],
   home: ['Home', 'Home'], acts: ['Activities', 'Activities'], circle: ['Mothers', 'Maayein'], songs: ['Rhymes', 'Nazmein'], mem: ['Memories', 'Yaadein'],
   hi: ['Assalam-o-alaikum', 'Assalam-o-alaikum'], today: ["Today's little step", 'Aaj ka nanha qadam'], start: ['Start together', 'Mil kar shuru karein'], all4: ["See all of this month's activities", 'Is mahine ki saari activities dekhein'],
   alldone: ['Shabash! All done for today', 'Shabash! Aaj ki sab ho gayi'], alldone2: ['Rest, cuddle and come back tomorrow.', 'Ab aaram karein, pyar karein, aur kal phir aayein.'],
@@ -317,6 +323,17 @@ try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); draft
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
 const keepDraft = () => { try { localStorage.setItem(KEY + '-draft', JSON.stringify(draft)); } catch (e) {} };
 const t = (k) => W[k][S.lang === 'en' ? 0 : 1];
+
+/* ---------- installing on the phone (website build only) ---------- */
+let ask = null, later = false, how = '';
+const inApp = /FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent), ios = /iPhone|iPad|iPod/.test(navigator.userAgent), phone = ios || /Android/.test(navigator.userAgent);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installBox = () => !SERVER || later || installed() || !(ask || phone) ? '' : `<div class="card" id="ibox" style="background:var(--butter)"><h3>${t('iT')}</h3><p class="small">${t('iP')}</p>${how ? `<p style="font-weight:800" role="status">${t(how)}</p>` : ''}<div class="wrap">${how ? '' : `<button type="button" class="chip" style="background:var(--red);color:#fff" data-a="install">${t('iB')}</button>`}<button type="button" class="chip" data-a="later">${t('iNo')}</button></div></div>`;
+if (SERVER) {
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; how = ''; if (!installed() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && (!S.p || tab === 'home')) draw(); });
+  addEventListener('appinstalled', () => { ask = null; later = true; draw(); toast(t('iOk')); });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 /* ---------- dates ---------- */
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -352,6 +369,7 @@ const formAge = () => { const b = fval('born'); return okDay(b) && daysOld(b) >=
 const POL = () => ` <a href="privacy.html${S.lang === 'en' ? '#en' : ''}" target="_blank" rel="noopener" style="color:#B93A2B;font-weight:800">${t('pol')}</a>`;
 const viewForm = () => `<section class="scene">${art('form')}<div class="over" style="text-align:center"><h1>${t(S.p ? 'editT' : 'formT')}</h1></div></section>
 <form id="pform" class="sec" novalidate>
+${S.p ? '' : installBox()}
 <div class="f"><span class="lab">${t('lang')}</span>${seg('lang', [['ur', 'Roman Urdu'], ['en', 'English']], S.lang)}</div>
 <h2>${t('you')}</h2>${field('mother', 'name', 'text', 'maxlength="30" autocomplete="given-name"')}${field('email', 'email', 'email', 'maxlength="80" autocomplete="email"')}
 <div class="two"><div class="f"><label for="f-country">${t('country')}</label><select id="f-country">${['Pakistan', 'Australia', 'Bangladesh', 'Canada', 'India', 'Oman', 'Qatar', 'Saudi Arabia', 'UAE', 'UK', 'USA', 'Other'].map((c) => `<option ${c === fval('country') ? 'selected' : ''}>${c}</option>`).join('')}</select></div>${field('city', 'city', 'text', 'maxlength="40" autocomplete="address-level2"')}</div>
@@ -370,7 +388,7 @@ const saveForm = () => {
   if (!okDay(g('born')) || daysOld(g('born')) < 0) miss.push(t('nD')); if (early && !okDay(g('due'))) miss.push(t('nDue'));
   if (miss.length) { formErr = t('need') + miss.join(', '); $('#ferr').textContent = formErr; $('#ferr').scrollIntoView({ block: 'center' }); return; }
   S.p = { mother: g('mother'), email: g('email'), country: g('country'), city: g('city'), baby: g('baby'), born: g('born'), early, due: early ? g('due') : '' };
-  Object.keys(draft).forEach((k) => k.startsWith('f-') && delete draft[k]); keepDraft(); keep(); formErr = ''; editing = false; month = null; goTab('home');
+  Object.keys(draft).forEach((k) => k.startsWith('f-') && delete draft[k]); keepDraft(); keep(); formErr = ''; editing = false; month = null; navigator.storage?.persist?.().catch(() => {}); goTab('home');
 };
 
 /* ---------- home ---------- */
@@ -381,7 +399,7 @@ const viewHome = () => {
   return `<section class="scene">${art('home')}<div class="over"><div class="row between"><div class="row" style="gap:7px;font:800 21px/1 var(--head)">${foot('#D94F3B', 'none', 24)}Nanhe Qadam</div><div class="row" style="gap:8px"><button class="chip" style="min-height:46px" data-a="lang" data-v="${S.lang === 'en' ? 'ur' : 'en'}">${S.lang === 'en' ? 'Roman Urdu' : 'English'}</button><button class="rnd" style="width:46px;height:46px;background:#fff" data-a="profile" aria-label="${t('editT')}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3E2A4F" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4.5"/><path d="M3.500 21c.5-5 4-7 8.500-7s8 2 8.500 7"/></svg></button></div></div>
 <p style="font-weight:700;margin-top:10px">${t('hi')}, ${esc(S.p.mother)}</p><h1 style="max-width:330px;overflow-wrap:anywhere;font-size:32px">${S.lang === 'en' ? `${esc(S.p.baby)} is ${ageText(S.p.born)} old` : `${esc(S.p.baby)} ki umar ${ageText(S.p.born)}`}</h1></div>
 <div style="position:absolute;left:3.500%;right:3.500%;bottom:6.500%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))">${week}</div></section>
-<section class="sec"><h2>${t('today')}</h2><article class="card" style="padding:0;overflow:hidden;gap:0"><div style="background:#FFD978;height:180px;display:grid;place-items:end center;overflow:hidden">${pose(m)}</div><div style="padding:18px;display:flex;flex-direction:column;gap:10px">${a ? `<h3 style="font-size:23px">${esc(a.t)}</h3><p>${esc(a.how)}</p><span class="meta">${kindWord(a.k, a.min)}</span><button class="big" data-a="act" data-v="${m}-${next}">${t('start')}</button>` : `<h3 style="font-size:23px">${t('alldone')}</h3><p>${t('alldone2')}</p>`}<a class="link" href="#activities" style="display:grid;place-items:center;text-align:center">${t('all4')}</a></div></article></section>
+<section class="sec">${installBox()}<h2>${t('today')}</h2><article class="card" style="padding:0;overflow:hidden;gap:0"><div style="background:#FFD978;height:180px;display:grid;place-items:end center;overflow:hidden">${pose(m)}</div><div style="padding:18px;display:flex;flex-direction:column;gap:10px">${a ? `<h3 style="font-size:23px">${esc(a.t)}</h3><p>${esc(a.how)}</p><span class="meta">${kindWord(a.k, a.min)}</span><button class="big" data-a="act" data-v="${m}-${next}">${t('start')}</button>` : `<h3 style="font-size:23px">${t('alldone')}</h3><p>${t('alldone2')}</p>`}<a class="link" href="#activities" style="display:grid;place-items:center;text-align:center">${t('all4')}</a></div></article></section>
 <section class="sec" style="background:var(--plum);color:#fff;padding-top:28px"><h2>${t('lori')}</h2><p style="color:#E4E0FF">${t('lori2')}</p>${SONGS.map((s, i) => s.kind === 'sleep' ? songRow(i, true) : '').join('')}</section>
 <section class="sec" style="padding-top:28px"><h2>${t('keep')}</h2><p>${t('keep2')}</p><a class="big" href="#memories" style="background:#FFD25E;color:var(--ink);text-decoration:none;display:grid;place-items:center">${t('add')}</a></section>`;
 };
@@ -520,6 +538,7 @@ const route = () => { const h = location.hash.slice(1); tab = TABS.includes(h) ?
 addEventListener('hashchange', route);
 const reload = () => { if (SERVER) { C.posts = []; C.more = false; draw(); refresh(); } else draw(); };
 const ACT = {
+  install: async () => { if (ask) { const a = ask; ask = null; a.prompt(); const c = await a.userChoice; if (c.outcome !== 'accepted') { how = 'iAnd'; draw(); } return; } how = inApp ? 'iIn' : ios ? 'iIos' : 'iAnd'; draw(); }, later: () => { later = true; draw(); },
   lang: (v) => { S.lang = v; keep(); formErr = ''; draw(); }, profile: () => { editing = true; draw(true); }, formback: () => { Object.keys(draft).forEach((k) => k.startsWith('f-') && delete draft[k]); keepDraft(); editing = false; draw(true); },
   sample: () => { const n = new Date(), b = new Date(n.getFullYear(), n.getMonth() - 3, Math.min(n.getDate(), 28)); S.p = { mother: 'Sara', email: '', country: 'Pakistan', city: 'Lahore', baby: 'Zoya', born: iso(b), early: false, due: '' }; keep(); goTab('home'); },
   wipe: () => { const d = $('#dlg'); d.innerHTML = `<div style="padding:24px;display:flex;flex-direction:column;gap:14px"><h2>${t('wipe')}</h2><p>${t('wipeQ')}${SERVER && auth ? ' ' + t('wipe2') : ''}</p><button class="big" data-a="wipeyes">${t('yes')}</button><button class="big pale" data-a="dlgclose">${t('no')}</button></div>`; d.showModal(); },
